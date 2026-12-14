@@ -30429,7 +30429,7 @@ function ILiveConnectSimplified() {
     function foHead(step, total, title, sub) {
         return (React.createElement("div", { className: "flex-shrink-0" },
             React.createElement("div", { className: "flex items-center gap-3 mb-4" },
-                step > 0 && React.createElement("button", { onClick: () => { if (step === 2 && entryIntent === 'plans') { setAppPhase('entryFork'); } else { setFoStep(foStep - 1); } }, className: "flex items-center justify-center rounded-full flex-shrink-0", style: { width: 34, height: 34, border: `1px solid ${C.border}` } },
+                (foStep > 0 || entryIntent === 'plans') && React.createElement("button", { onClick: () => { if (foStep === 0 && entryIntent === 'plans') { setAppPhase('splash'); } else if (foStep === 2 && entryIntent === 'plans') { setAppPhase('entryFork'); } else { setFoStep(foStep - 1); } }, className: "flex items-center justify-center rounded-full flex-shrink-0", style: { width: 34, height: 34, border: `1px solid ${C.border}` } },
                     React.createElement(ChevronLeft, { size: 16, style: { color: C.muted } })),
                 React.createElement("div", { className: "flex-1" }, foStepper(step, total)),
                 React.createElement("span", { className: "text-xs font-bold flex-shrink-0", style: { color: C.muted } },
@@ -30493,12 +30493,15 @@ function ILiveConnectSimplified() {
             React.createElement("button", { onClick: () => { tapFeel('tap'); setHaInfo(false); }, className: "w-full rounded-2xl py-4 text-base font-bold flex-shrink-0 my-3", style: { background: 'linear-gradient(135deg, #4A90F0 0%, #1F5CB0 100%)', color: '#FFFFFF' } }, "Back to my result")));
     }
     function renderFreeOnboard() {
-        const total = 5;
+        const isPlansLogin = entryIntent === 'plans' && foStep < 2;
+        const isPlansHA = entryIntent === 'plans' && foStep >= 2;
+        const total = isPlansLogin ? 2 : isPlansHA ? 3 : 5;
+        const displayStep = isPlansHA ? foStep - 2 : foStep;
         const bmi = (foHt && foWt) ? (Number(foWt) / Math.pow(Number(foHt) / 100, 2)) : null;
         /* 0 · phone */
         if (foStep === 0)
             return (React.createElement("div", { className: "h-full flex flex-col" },
-                foHead(0, total, "What's your mobile number?", "We'll send a one-time code. This becomes your login — nothing else needed."),
+                foHead(displayStep, total, "What's your mobile number?", "We'll send a one-time code. This becomes your login — nothing else needed."),
                 React.createElement("div", { className: "flex-1 mt-6" },
                     React.createElement("div", { className: "rounded-2xl p-4", style: { background: C.panel, border: `1px solid ${C.border}` } },
                         React.createElement("div", { className: "flex gap-2.5 items-end" },
@@ -30508,7 +30511,7 @@ function ILiveConnectSimplified() {
         /* 1 · otp */
         if (foStep === 1)
             return (React.createElement("div", { className: "h-full flex flex-col" },
-                foHead(1, total, 'Enter the code', `Sent to +91 ${foPhone}. Any six digits work in this demo.`),
+                foHead(displayStep, total, 'Enter the code', `Sent to +91 ${foPhone}. Any six digits work in this demo.`),
                 React.createElement("div", { className: "flex-1 mt-6" },
                     React.createElement("div", { className: "rounded-2xl p-4", style: { background: C.panel, border: `1px solid ${C.border}` } }, foInput(null, foOtp, setFoOtp, '• • • • • •', true)),
                     React.createElement("div", { className: "text-sm font-bold text-center mt-4", style: { color: C.navy } }, "Resend code")),
@@ -30516,7 +30519,7 @@ function ILiveConnectSimplified() {
         /* 2 · about you */
         if (foStep === 2)
             return (React.createElement("div", { className: "h-full flex flex-col" },
-                foHead(2, total, 'Tell us about yourself', 'Your age, sex and measurements decide how we assess your heart risk.'),
+                foHead(displayStep, total, 'Tell us about yourself', 'Your age, sex and measurements decide how we assess your heart risk.'),
                 React.createElement("div", { className: "flex-1 overflow-y-auto mt-6" },
                     React.createElement("div", { className: "rounded-2xl p-4", style: { background: C.panel, border: `1px solid ${C.border}` } },
                         foInput('Full name', foName, setFoName, 'Rahul Chandola'),
@@ -30537,7 +30540,7 @@ function ILiveConnectSimplified() {
         /* 3 · health profile */
         if (foStep === 3)
             return (React.createElement("div", { className: "h-full flex flex-col" },
-                foHead(3, total, 'Your health history', 'Answer honestly — this is the assessment your doctor will review with you.'),
+                foHead(displayStep, total, 'Your health history', 'Answer honestly — this is the assessment your doctor will review with you.'),
                 React.createElement("div", { className: "flex-1 overflow-y-auto mt-6 space-y-5" },
                     React.createElement("div", null,
                         React.createElement("div", { className: "text-xs font-bold mb-2.5", style: { color: C.muted, letterSpacing: '0.08em' } }, "YOUR MOST RECENT BLOOD PRESSURE"),
@@ -44398,8 +44401,37 @@ function ILiveConnectSimplified() {
                 React.createElement("div", { className: "text-xs", style: { color: C.muted } }, "Your onboarding call is a good place to start \u2014 the doctor can look at these numbers with you."))),
             React.createElement("button", { onClick: () => setAppPhase(onboardingDone ? 'main' : 'ready'), className: "w-full rounded-2xl py-4 text-base font-bold", style: { background: C.green, color: C.ink } }, "Continue")));
     }
+    function handleDemoAutofill() {
+        tapFeel('select');
+        if (appPhase === 'freeOnboard') {
+            if (foStep === 0) {
+                setFoPhone('9811043221');
+            } else if (foStep === 1) {
+                setFoOtp('123456');
+            } else if (foStep === 2) {
+                setFoName('Rahul Chandola');
+                setFoAge('46');
+                setFoSex('Male');
+                setFoHt('174');
+                setFoWt('86');
+            } else if (foStep === 3) {
+                setFoSbp('138');
+                setFoDbp('88');
+                setFoConds(['bp']);
+                setFoSmoking('Never');
+                setFoFamily('No');
+            }
+        } else if (appPhase === 'signup') {
+            setSignupName(foName || 'Rahul Chandola');
+            setSignupPhone(foPhone || '9811043221');
+            setPrimaryDoctor('Dr. Mehta');
+        }
+    }
     /* ---------- SHELL ---------- */
-    return (React.createElement("div", { className: "min-h-screen w-full flex items-center justify-center p-4", style: { background: 'radial-gradient(1100px 650px at 18% -5%, #2A5E9F 0%, #153E6F 52%, #0D2947 100%)' } },
+    return (React.createElement("div", { className: "min-h-screen w-full flex flex-col items-center justify-center gap-3 p-4", style: { background: 'radial-gradient(1100px 650px at 18% -5%, #2A5E9F 0%, #153E6F 52%, #0D2947 100%)' } },
+        React.createElement("div", { className: "flex items-center justify-between px-2", style: { width: 'min(400px, 94vw)' } },
+            React.createElement("span", { className: "text-xs font-semibold", style: { color: 'rgba(255,255,255,0.65)' } }, "Prototype Controls"),
+            React.createElement("button", { onClick: handleDemoAutofill, className: "rounded-full px-3.5 py-1.5 text-xs font-bold", style: { background: 'rgba(255,255,255,0.14)', color: '#FFFFFF', border: '1px solid rgba(255,255,255,0.28)', backdropFilter: 'blur(8px)' } }, "\u2728 Demo Autofill")),
         React.createElement("style", null, `
         @import url('https://fonts.googleapis.com/css2?family=Sora:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap');
         .font-display { font-family: 'Sora', system-ui, sans-serif; }
